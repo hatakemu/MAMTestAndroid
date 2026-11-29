@@ -3,7 +3,6 @@ buildscript {
     repositories {
         google()
         mavenCentral()
-        jcenter() // 不要なら削除可
     }
     dependencies {
         classpath("org.javassist:javassist:3.29.2-GA")
