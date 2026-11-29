@@ -8,6 +8,7 @@ import com.microsoft.identity.client.PublicClientApplication
 import com.microsoft.identity.client.Prompt
 import com.microsoft.identity.client.SignInParameters
 import com.microsoft.identity.client.exception.MsalException
+import com.microsoft.identity.client.exception.MsalUiRequiredException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.hatakemu.android.mamtest.R
@@ -117,7 +118,18 @@ object AuthClient {
                 .fromAuthority(AppConfig.TENANT_AUTHORITY)
                 .withScopes(scopes)
                 .build()
-            app.acquireTokenSilent(params)?.accessToken
+            try {
+                app.acquireTokenSilent(params)?.accessToken
+            } catch (e: MsalUiRequiredException) {
+                android.util.Log.w("MSAL", "getTokenSilent required UI (MFA / Re-auth): ${e.errorCode} - ${e.message}")
+                null
+            } catch (e: MsalException) {
+                android.util.Log.e("MSAL", "getTokenSilent failed with MsalException: ${e.errorCode} - ${e.message}", e)
+                null
+            } catch (e: Exception) {
+                android.util.Log.e("MSAL", "getTokenSilent failed: ${e.message}", e)
+                null
+            }
         }
     }
 

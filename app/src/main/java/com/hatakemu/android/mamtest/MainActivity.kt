@@ -27,6 +27,7 @@ import com.microsoft.identity.client.AuthenticationCallback
 import com.microsoft.identity.client.IAuthenticationResult
 import com.microsoft.identity.client.Logger
 import com.microsoft.identity.client.exception.MsalException
+import com.microsoft.identity.client.exception.MsalUiRequiredException
 import com.microsoft.identity.client.exception.MsalIntuneAppProtectionPolicyRequiredException
 import com.hatakemu.android.mamtest.auth.AuthClient
 import com.hatakemu.android.mamtest.config.AppConfig
@@ -315,7 +316,12 @@ class MainActivity : ComponentActivity() {
                                                                 exception
                                                             )
                                                             // Intune保護ポリシーが必要な場合のハンドリング
-                                                            if (exception is MsalIntuneAppProtectionPolicyRequiredException) {
+                                                            if (exception is MsalUiRequiredException) {
+                                                                Log.w("MSAL", "MFA or Re-auth required: ${exception.errorCode}")
+                                                                coroutineScope.launch {
+                                                                    snackbarHostState.showSnackbar("多要素認証(MFA)または再サインインが必要です")
+                                                                }
+                                                            } else if (exception is MsalIntuneAppProtectionPolicyRequiredException) {
                                                                 Log.i("MAM-Compliance", "Intune protection policy required, starting remediation")
                                                                 
                                                                 try {
@@ -547,8 +553,13 @@ class MainActivity : ComponentActivity() {
                                                     }
                                                     override fun onError(exception: MsalException) {
                                                         Log.e("MSAL", "SignIn Error: ${exception.errorCode} - ${exception.message}", exception)
+                                                        val msg = if (exception is MsalUiRequiredException) {
+                                                            "多要素認証(MFA)または再サインインが必要です"
+                                                        } else {
+                                                            "Sign-in失敗: ${exception.errorCode}"
+                                                        }
                                                         coroutineScope.launch {
-                                                            snackbarHostState.showSnackbar("Sign-in失敗: ${exception.errorCode}")
+                                                            snackbarHostState.showSnackbar(msg)
                                                         }
                                                     }
                                                     override fun onCancel() {
